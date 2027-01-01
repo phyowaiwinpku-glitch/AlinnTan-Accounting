@@ -729,7 +729,7 @@ async function apiRequest(path, { method = "GET", body, headers = {}, token } = 
   if (path === "data") {
     if (method === "PUT") return { ok: true };
     const row = Array.isArray(responseBody) ? responseBody[0] : null;
-    return row ? normalizeWorkspaceData(row.data || {}) : normalizeWorkspaceData({});
+    return row ? safeNormalizeWorkspaceData(row.data || {}) : safeNormalizeWorkspaceData({});
   }
   if (path === "users") {
     if (method === "POST") return responseBody;
@@ -1025,7 +1025,7 @@ function transactionRow(item, includeActions = false, includeActionCell = true) 
     <td>${details}</td>
     <td class="amount-${item.type}">${sign}${formatMoney(item.amount)}</td>
     ${includeActions && currentRole === "admin"
-      ? `<td><button class="action-btn edit" data-edit="${escapeHtml(item.id)}" title="ပြင်မည်">✎</button><button class="action-btn delete" data-delete="${escapeHtml(item.id)}" title="ဖျက်မည်">🗑</button></td>`
+      ? `<td><button class="action-btn edit" data-edit="${escapeHtml(item.id)}" onclick="openTransactionEdit(this.dataset.edit)" title="ပြင်မည်">✎</button><button class="action-btn delete" data-delete="${escapeHtml(item.id)}" title="ဖျက်မည်">🗑</button></td>`
       : includeActionCell ? "<td></td>" : ""}
   </tr>`;
 }
@@ -1391,7 +1391,7 @@ document.getElementById("shareholderRows").addEventListener("click", async event
   const editButton = event.target.closest("[data-shareholder-edit]");
   const deleteButton = event.target.closest("[data-shareholder-delete]");
   if (editButton) {
-    const shareholder = shareholders.find(item => item.id === editButton.dataset.shareholderEdit);
+    const shareholder = shareholders.find(item => String(item.id) === String(editButton.dataset.shareholderEdit));
     if (!shareholder) return;
     populateShareOptions(shareholder.shares);
     document.getElementById("shareholderId").value = shareholder.id;
@@ -1406,11 +1406,11 @@ document.getElementById("shareholderRows").addEventListener("click", async event
     document.getElementById("shareholderName").focus();
   }
   if (deleteButton) {
-    const shareholder = shareholders.find(item => item.id === deleteButton.dataset.shareholderDelete);
+    const shareholder = shareholders.find(item => String(item.id) === String(deleteButton.dataset.shareholderDelete));
     if (!shareholder || !confirm(`"${shareholder.name}" ကို ရှယ်ယာရှင်စာရင်းမှ ဖျက်မလား။`)) return;
-    const nextShareholders = shareholders.filter(item => item.id !== shareholder.id);
+    const nextShareholders = shareholders.filter(item => String(item.id) !== String(shareholder.id));
     if (await persistWorkspace(transactions, nextShareholders)
-      && document.getElementById("shareholderId").value === shareholder.id) resetShareholderForm();
+      && String(document.getElementById("shareholderId").value) === String(shareholder.id)) resetShareholderForm();
   }
 });
 
@@ -1444,7 +1444,7 @@ document.getElementById("assetForm").addEventListener("submit", async event => {
     photo: selectedAssetPhoto
   };
   const nextAssets = id
-    ? assets.map(item => item.id === id ? asset : item)
+    ? assets.map(item => String(item.id) === String(id) ? asset : item)
     : [...assets, asset];
   if (await persistWorkspace(transactions, shareholders, nextAssets)) resetAssetForm();
 });
@@ -1467,7 +1467,7 @@ document.getElementById("assetRows").addEventListener("click", async event => {
   const editButton = event.target.closest("[data-asset-edit]");
   const deleteButton = event.target.closest("[data-asset-delete]");
   if (editButton) {
-    const asset = assets.find(item => item.id === editButton.dataset.assetEdit);
+    const asset = assets.find(item => String(item.id) === String(editButton.dataset.assetEdit));
     if (!asset) return;
     document.getElementById("assetId").value = asset.id;
     document.getElementById("assetVehicleNo").value = asset.vehicleNo;
@@ -1484,11 +1484,11 @@ document.getElementById("assetRows").addEventListener("click", async event => {
     document.getElementById("assetVehicleNo").focus();
   }
   if (deleteButton) {
-    const asset = assets.find(item => item.id === deleteButton.dataset.assetDelete);
+    const asset = assets.find(item => String(item.id) === String(deleteButton.dataset.assetDelete));
     if (!asset || !confirm(`ကားအမှတ် "${asset.vehicleNo}" ကို ပိုင်ဆိုင်မှုစာရင်းမှ ဖျက်မလား။`)) return;
-    const nextAssets = assets.filter(item => item.id !== asset.id);
+    const nextAssets = assets.filter(item => String(item.id) !== String(asset.id));
     if (await persistWorkspace(transactions, shareholders, nextAssets)
-      && document.getElementById("assetId").value === asset.id) resetAssetForm();
+      && String(document.getElementById("assetId").value) === String(asset.id)) resetAssetForm();
   }
 });
 
@@ -1555,7 +1555,13 @@ async function handleTransactionRowClick(event) {
     }
   }
 }
-document.addEventListener("click", handleTransactionRowClick);
+document.getElementById("recentRows").addEventListener("click", handleTransactionRowClick);
+document.getElementById("transactionRows").addEventListener("click", handleTransactionRowClick);
+
+function openTransactionEdit(id) {
+  const item = transactions.find(transaction => String(transaction.id) === String(id));
+  if (item) openModal(item);
+}
 
 function exportTransactionsCsv() {
   const header = ["ရက်စွဲ", "အမျိုးအစား", "ခရီးစဉ်မှ", "ခရီးစဉ်သို့", "ယာဉ်အမှတ်", "ကဏ္ဍ", "ရငွေ", "ဂိတ်ကြေး", "အသားတင်ရငွေ/ထွက်ငွေ", "ဖော်ပြချက်"];
@@ -1822,6 +1828,7 @@ function normalizeWorkspaceData(data) {
   if (!data || !Array.isArray(data.transactions) || !Array.isArray(data.shareholders)) {
     throw new Error("အရန်ဖိုင်တွင် စာရင်းပုံစံ မမှန်ကန်ပါ။");
   }
+
   if (data.transactions.some(item => !item || typeof item !== "object")
     || data.shareholders.some(item => !item || typeof item !== "object")
     || (data.assets !== undefined && (!Array.isArray(data.assets) || data.assets.some(item => !item || typeof item !== "object")))) {
@@ -1856,11 +1863,21 @@ function normalizeWorkspaceData(data) {
   };
 }
 
+function safeNormalizeWorkspaceData(data) {
+  if (typeof normalizeWorkspaceData === "function") return normalizeWorkspaceData(data);
+  return {
+    transactions: [],
+    shareholders: [],
+    assets: [],
+    userPhotos: {}
+  };
+}
+
 async function readLegacyBackupFile() {
   const file = document.getElementById("legacyBackupFile").files[0];
   if (!file) return null;
   try {
-    return normalizeWorkspaceData(JSON.parse(await file.text()));
+    return safeNormalizeWorkspaceData(JSON.parse(await file.text()));
   } catch (error) {
     throw new Error(error instanceof SyntaxError ? "JSON အရန်ဖိုင်ကို ဖတ်မရပါ။" : error.message);
   }
@@ -1884,7 +1901,7 @@ async function openOnlineSession(session) {
     if (currentRole === "admin" && !(transactions.length || shareholders.length || assets.length)) {
       let migration = pendingLegacyImport;
       if (!migration && legacyLocalData.hasSavedData) {
-        migration = normalizeWorkspaceData(legacyLocalData);
+        migration = safeNormalizeWorkspaceData(legacyLocalData);
       }
       if (migration && (migration.transactions.length || migration.shareholders.length || migration.assets.length)) {
         const saved = await apiRequest("data", {
