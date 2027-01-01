@@ -7,7 +7,7 @@ const output = path.join(root, "site");
 fs.rmSync(output, { recursive: true, force: true });
 fs.mkdirSync(output, { recursive: true });
 
-for (const file of ["index.html", "renderer.js", "renderer-v3.js", "styles.css", "staticwebapp.config.json"]) {
+for (const file of ["index.html", "app-v5.html", "renderer.js", "renderer-v3.js", "styles.css", "staticwebapp.config.json"]) {
   fs.copyFileSync(path.join(root, file), path.join(output, file));
 }
 
