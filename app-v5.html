@@ -1535,7 +1535,7 @@ document.getElementById("transactionForm").onsubmit = async event => {
     item.description = document.getElementById("description").value.trim();
   }
   const nextTransactions = id
-    ? transactions.map(transaction => transaction.id === id ? item : transaction)
+    ? transactions.map(transaction => String(transaction.id) === String(id) ? item : transaction)
     : [...transactions, item];
   if (await persistWorkspace(nextTransactions, shareholders)) closeModal();
 };
@@ -1545,12 +1545,12 @@ async function handleTransactionRowClick(event) {
   const editButton = event.target.closest("[data-edit]");
   const deleteButton = event.target.closest("[data-delete]");
   if (editButton) {
-    const item = transactions.find(transaction => transaction.id === editButton.dataset.edit);
+    const item = transactions.find(transaction => String(transaction.id) === String(editButton.dataset.edit));
     if (item) openModal(item);
   }
   if (deleteButton) {
     if (confirm("ဤစာရင်းကို ဖျက်မလား။")) {
-      const nextTransactions = transactions.filter(transaction => transaction.id !== deleteButton.dataset.delete);
+      const nextTransactions = transactions.filter(transaction => String(transaction.id) !== String(deleteButton.dataset.delete));
       await persistWorkspace(nextTransactions, shareholders);
     }
   }
