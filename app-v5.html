@@ -1555,8 +1555,7 @@ async function handleTransactionRowClick(event) {
     }
   }
 }
-document.getElementById("transactionRows").addEventListener("click", handleTransactionRowClick);
-document.getElementById("recentRows").addEventListener("click", handleTransactionRowClick);
+document.addEventListener("click", handleTransactionRowClick);
 
 function exportTransactionsCsv() {
   const header = ["ရက်စွဲ", "အမျိုးအစား", "ခရီးစဉ်မှ", "ခရီးစဉ်သို့", "ယာဉ်အမှတ်", "ကဏ္ဍ", "ရငွေ", "ဂိတ်ကြေး", "အသားတင်ရငွေ/ထွက်ငွေ", "ဖော်ပြချက်"];
