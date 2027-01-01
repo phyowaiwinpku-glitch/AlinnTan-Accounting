@@ -1393,17 +1393,7 @@ document.getElementById("shareholderRows").addEventListener("click", async event
   if (editButton) {
     const shareholder = shareholders.find(item => String(item.id) === String(editButton.dataset.shareholderEdit));
     if (!shareholder) return;
-    populateShareOptions(shareholder.shares);
-    document.getElementById("shareholderId").value = shareholder.id;
-    document.getElementById("shareholderName").value = shareholder.name;
-    document.getElementById("shareholderShares").value = shareholder.shares;
-    selectedShareholderPhoto = shareholder.photo || "";
-    document.getElementById("shareholderPhotoPreview").innerHTML = selectedShareholderPhoto
-      ? `<img src="${escapeHtml(selectedShareholderPhoto)}" alt="${escapeHtml(shareholder.name)}">`
-      : "Photo preview";
-    document.getElementById("saveShareholder").textContent = "ပြင်ဆင်မှုသိမ်းမည်";
-    document.getElementById("cancelShareholderEdit").classList.remove("hidden");
-    document.getElementById("shareholderName").focus();
+    openShareholderEdit(shareholder);
   }
   if (deleteButton) {
     const shareholder = shareholders.find(item => String(item.id) === String(deleteButton.dataset.shareholderDelete));
@@ -1469,19 +1459,7 @@ document.getElementById("assetRows").addEventListener("click", async event => {
   if (editButton) {
     const asset = assets.find(item => String(item.id) === String(editButton.dataset.assetEdit));
     if (!asset) return;
-    document.getElementById("assetId").value = asset.id;
-    document.getElementById("assetVehicleNo").value = asset.vehicleNo;
-    document.getElementById("assetName").value = asset.name;
-    document.getElementById("assetValue").value = asset.value;
-    document.getElementById("assetPurchaseDate").value = asset.purchaseDate;
-    document.getElementById("assetNote").value = asset.note || "";
-    selectedAssetPhoto = asset.photo || "";
-    document.getElementById("assetPhotoPreview").innerHTML = selectedAssetPhoto
-      ? `<img src="${escapeHtml(selectedAssetPhoto)}" alt="ကားဓာတ်ပုံ">`
-      : "Photo preview";
-    document.getElementById("saveAsset").textContent = "ပြင်ဆင်မှုသိမ်းမည်";
-    document.getElementById("cancelAssetEdit").classList.remove("hidden");
-    document.getElementById("assetVehicleNo").focus();
+    openAssetEdit(asset);
   }
   if (deleteButton) {
     const asset = assets.find(item => String(item.id) === String(deleteButton.dataset.assetDelete));
@@ -1558,9 +1536,61 @@ async function handleTransactionRowClick(event) {
 document.getElementById("recentRows").addEventListener("click", handleTransactionRowClick);
 document.getElementById("transactionRows").addEventListener("click", handleTransactionRowClick);
 
+document.addEventListener("pointerdown", event => {
+  const editButton = event.target.closest("[data-edit]");
+  if (editButton) {
+    event.preventDefault();
+    openTransactionEdit(editButton.dataset.edit);
+    return;
+  }
+  const shareholderEditButton = event.target.closest("[data-shareholder-edit]");
+  if (shareholderEditButton) {
+    event.preventDefault();
+    const shareholder = shareholders.find(item => String(item.id) === String(shareholderEditButton.dataset.shareholderEdit));
+    if (shareholder) openShareholderEdit(shareholder);
+    return;
+  }
+  const assetEditButton = event.target.closest("[data-asset-edit]");
+  if (assetEditButton) {
+    event.preventDefault();
+    const asset = assets.find(item => String(item.id) === String(assetEditButton.dataset.assetEdit));
+    if (asset) openAssetEdit(asset);
+  }
+});
+
 function openTransactionEdit(id) {
   const item = transactions.find(transaction => String(transaction.id) === String(id));
   if (item) openModal(item);
+}
+
+function openShareholderEdit(shareholder) {
+  populateShareOptions(shareholder.shares);
+  document.getElementById("shareholderId").value = shareholder.id;
+  document.getElementById("shareholderName").value = shareholder.name;
+  document.getElementById("shareholderShares").value = shareholder.shares;
+  selectedShareholderPhoto = shareholder.photo || "";
+  document.getElementById("shareholderPhotoPreview").innerHTML = selectedShareholderPhoto
+    ? `<img src="${escapeHtml(selectedShareholderPhoto)}" alt="${escapeHtml(shareholder.name)}">`
+    : "Photo preview";
+  document.getElementById("saveShareholder").textContent = "ပြင်ဆင်မှုသိမ်းမည်";
+  document.getElementById("cancelShareholderEdit").classList.remove("hidden");
+  document.getElementById("shareholderName").focus();
+}
+
+function openAssetEdit(asset) {
+  document.getElementById("assetId").value = asset.id;
+  document.getElementById("assetVehicleNo").value = asset.vehicleNo;
+  document.getElementById("assetName").value = asset.name;
+  document.getElementById("assetValue").value = asset.value;
+  document.getElementById("assetPurchaseDate").value = asset.purchaseDate;
+  document.getElementById("assetNote").value = asset.note || "";
+  selectedAssetPhoto = asset.photo || "";
+  document.getElementById("assetPhotoPreview").innerHTML = selectedAssetPhoto
+    ? `<img src="${escapeHtml(selectedAssetPhoto)}" alt="ကားဓာတ်ပုံ">`
+    : "Photo preview";
+  document.getElementById("saveAsset").textContent = "ပြင်ဆင်မှုသိမ်းမည်";
+  document.getElementById("cancelAssetEdit").classList.remove("hidden");
+  document.getElementById("assetVehicleNo").focus();
 }
 
 function exportTransactionsCsv() {
