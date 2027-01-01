@@ -1,0 +1,50 @@
+{
+  "name": "income-expense-desktop",
+  "version": "1.0.0",
+  "description": "Income and expense desktop app",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:static": "node scripts/build-static.js",
+    "android:add": "npx cap add android",
+    "android:sync": "npm run build:static && npx cap sync android",
+    "android:open": "npx cap open android",
+    "android:apk": "npm run android:sync && cd android && gradlew.bat assembleDebug",
+    "package:win": "electron-builder --win portable",
+    "test:api": "npm --prefix api test"
+  },
+  "devDependencies": {
+    "electron": "^39.2.7",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.altgroup.incomeexpense",
+    "productName": "Income Expense",
+    "icon": "assets/app-logo.ico",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "index.html",
+      "renderer.js",
+      "styles.css",
+      "main.js",
+      "assets/**/*",
+      "supabase/**/*"
+    ],
+    "win": {
+      "icon": "assets/app-logo.ico",
+      "target": [
+        "portable"
+      ]
+    }
+  },
+  "allowScripts": {
+    "electron@39.8.10": true
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/cli": "^9.2.1",
+    "@capacitor/core": "^9.2.1"
+  }
+}
