@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self';">
+  <title>Income Expense</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark"><img src="assets/app-logo.png" alt="App logo"></div>
+        <div>
+          <strong>AlinnTan Group</strong>
+          <span>ငွေကြေးစီမံခန့်ခွဲမှု</span>
+        </div>
+      </div>
+
+      <nav>
+        <button class="nav-item active" data-view="dashboard" title="ဒက်ရှ်ဘုတ်" aria-label="ဒက်ရှ်ဘုတ်">
+          <span class="nav-icon">&#9638;</span> Dashboard
+        </button>
+        <button class="nav-item" data-view="transactions" title="ငွေစာရင်း" aria-label="ငွေစာရင်း">
+          <span class="nav-icon">&#9776;</span> ငွေစာရင်း
+        </button>
+        <button class="nav-item" data-view="report" title="အစီရင်ခံစာ" aria-label="အစီရင်ခံစာ">
+          <span class="nav-icon">&#9741;</span> အစီရင်ခံစာ
+        </button>
+        <button class="nav-item" data-view="profitShare" title="အမြတ်ခွဲဝေမှု" aria-label="အမြတ်ခွဲဝေမှု">
+          <span class="nav-icon">%</span> အမြတ်ခွဲဝေမှု
+        </button>
+        <button class="nav-item" data-view="assets" title="ပိုင်ဆိုင်မှုစာရင်း" aria-label="ပိုင်ဆိုင်မှုစာရင်း">
+          <span class="nav-icon">&#9634;</span> ပိုင်ဆိုင်မှုစာရင်း
+        </button>
+        <button class="nav-item hidden" id="usersNavItem" data-view="users" title="အသုံးပြုသူအကောင့်များ" aria-label="အသုံးပြုသူအကောင့်များ">
+          <span class="nav-icon">&#9787;</span> အသုံးပြုသူအကောင့်များ
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-avatar">A</div>
+        <div>
+          <strong>Admin</strong>
+          <span id="userRoleLabel">ပိုင်ရှင်</span>
+        </div>
+        <button class="logout-btn" id="logoutBtn" type="button" title="ထွက်ရန်" aria-label="ထွက်ရန်">⏻</button>
+      </div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <div>
+          <p class="eyebrow" id="today"></p>
+          <h1 id="pageTitle">Dashboard</h1>
+        </div>
+        <img class="topbar-brand-image" src="assets/header-brand.png" alt="Alt Group">
+        <div class="topbar-actions">
+          <span class="connection-status offline" id="connectionStatus" aria-live="polite">OFFLINE</span>
+          <span class="sync-status hidden" id="syncStatus" role="status" aria-live="polite"></span>
+          <button class="theme-toggle" id="themeToggle" type="button" aria-label="အမှောင်ပုံစံ ပြောင်းရန်">
+            <span class="theme-icon" aria-hidden="true">☾</span>
+            <span class="theme-label">အမှောင်</span>
+          </button>
+          <button class="primary-btn" id="openModal">+ ငွေစာရင်းထည့်မည်</button>
+        </div>
+      </header>
+
+      <section class="content" id="dashboardView">
+        <div class="dashboard-layout">
+          <div class="dashboard-main">
+            <article class="panel chart-panel">
+              <div class="panel-header">
+                <div>
+                  <h2>လစဉ် ဝင်ငွေ နှင့် ထွက်ငွေ</h2>
+                  <p>လစဉ် ဝင်ငွေနှင့် ထွက်ငွေ နှိုင်းယှဉ်ရန်</p>
+                </div>
+                <div class="chart-controls">
+                  <div class="chart-legend"><span class="legend-income"></span>ဝင်ငွေ <span class="legend-expense"></span>ထွက်ငွေ <span class="legend-gate-fee"></span>ဂိတ်ကြေး</div>
+                  <select id="chartYear"></select>
+                </div>
+              </div>
+              <div class="chart" id="barChart"></div>
+            </article>
+
+            <div class="lower-grid">
+              <article class="panel shareholder-chart-panel">
+                <div class="panel-header">
+                  <div>
+                    <h2>ရှယ်ယာရှင် အမြတ်ခွဲဝေမှု</h2>
+                    <p>ရှယ်ယာရှင်အလိုက် မျှော်မှန်းအမြတ်</p>
+                  </div>
+                </div>
+                <div id="shareholderProfitChart" class="shareholder-profit-chart"></div>
+              </article>
+
+              <article class="panel recent-panel">
+                <div class="panel-header">
+                  <div>
+                    <h2>နောက်ဆုံး ငွေစာရင်းများ</h2>
+                    <p>နောက်ဆုံးစာရင်း ၅ ခု</p>
+                  </div>
+                  <button class="text-btn" data-view-link="transactions">အားလုံးကြည့်ရန် →</button>
+                </div>
+                <div class="table-wrap">
+                  <table>
+                    <thead><tr><th>ရက်စွဲ</th><th>အမျိုးအစား</th><th>အသေးစိတ်</th><th>ငွေပမာဏ</th><th></th></tr></thead>
+                    <tbody id="recentRows"></tbody>
+                  </table>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <aside class="dashboard-aside">
+            <article class="summary-card income-card">
+              <div class="summary-icon">&#8593;</div>
+              <div>
+                <span>စုစုပေါင်း ဝင်ငွေ</span>
+                <strong id="totalIncome">0 Ks</strong>
+                <small id="incomeCount">စာရင်း 0 ခု</small>
+              </div>
+            </article>
+            <article class="summary-card expense-card">
+              <div class="summary-icon">&#8595;</div>
+              <div>
+                <span>စုစုပေါင်း ထွက်ငွေ</span>
+                <strong id="totalExpense">0 Ks</strong>
+                <small id="expenseCount">စာရင်း 0 ခု</small>
+              </div>
+            </article>
+            <article class="summary-card balance-card">
+              <div class="summary-icon">&#36;</div>
+              <div>
+                <span>လက်ကျန်ငွေ</span>
+                <strong id="totalBalance">0 Ks</strong>
+                <small>လက်ရှိလက်ကျန်ငွေ</small>
+              </div>
+            </article>
+            <article class="panel category-panel dashboard-category-panel">
+              <div class="panel-header">
+                <div>
+                  <h2>ထွက်ငွေ အမျိုးအစားများ</h2>
+                  <p>အမျိုးအစားအလိုက် ထွက်ငွေ</p>
+                </div>
+              </div>
+              <div id="categoryBreakdown"></div>
+            </article>
+            <button class="export-btn" id="dashboardExport">⇧ &nbsp; အစီရင်ခံစာ ထုတ်ယူမည်</button>
+          </aside>
+        </div>
+      </section>
+
+      <section class="content hidden" id="transactionsView">
+        <article class="panel">
+          <div class="toolbar">
+            <div class="search-box">
+              <span>&#128269;</span>
+              <input id="searchInput" type="search" placeholder="စာရင်းရှာဖွေရန်...">
+            </div>
+            <select id="typeFilter">
+              <option value="all">အမျိုးအစားအားလုံး</option>
+              <option value="income">ဝင်ငွေ</option>
+              <option value="expense">ထွက်ငွေ</option>
+            </select>
+            <select id="transactionMonthFilter" aria-label="လရွေးချယ်ရန်"></select>
+            <button class="secondary-btn" id="exportCsv">CSV ထုတ်မည်</button>
+            <button class="secondary-btn" id="exportBackup" type="button">JSON အရန်သိမ်း</button>
+            <button class="danger-btn" id="clearAllData" type="button">စာရင်းအားလုံးဖျက်မည်</button>
+          </div>
+          <p class="eyebrow" id="transactionMonthLabel"></p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>ရက်စွဲ</th><th>အမျိုးအစား</th><th>ဖော်ပြချက်</th><th>ငွေပမာဏ</th><th id="transactionActionsHeader">လုပ်ဆောင်ချက်</th></tr></thead>
+              <tbody id="transactionRows"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <section class="content hidden" id="reportView">
+        <div class="report-grid">
+          <article class="panel report-card"><span>စုစုပေါင်းအရေအတွက်</span><strong id="reportCount">0</strong></article>
+          <article class="panel report-card"><span>ပျမ်းမျှဝင်ငွေ</span><strong id="averageIncome">0 Ks</strong></article>
+          <article class="panel report-card"><span>ပျမ်းမျှထွက်ငွေ</span><strong id="averageExpense">0 Ks</strong></article>
+        </div>
+        <article class="panel">
+          <div class="panel-header"><div><h2>လစဉ်အစီရင်ခံစာ</h2><p>နှစ်အလိုက် လစဉ်အခြေအနေ</p></div></div>
+          <div class="report-table-wrap"><table><thead><tr><th>လ</th><th>ဝင်ငွေ</th><th>ထွက်ငွေ</th><th>လက်ကျန်</th></tr></thead><tbody id="reportRows"></tbody></table></div>
+        </article>
+      </section>
+
+      <section class="content hidden" id="profitShareView">
+        <div class="profit-share-layout">
+          <article class="panel profit-share-panel">
+            <div class="panel-header">
+              <div>
+                <h2>ရှယ်ယာရှင် အမြတ်ခွဲဝေမှု</h2>
+                <p>လက်ကျန်ငွေအပေါ် အခြေခံပြီး ရှယ်ယာရှင်တစ်ဦး၏ အမြတ်ကို တွက်ပါ</p>
+              </div>
+            </div>
+            <div class="profit-share-content">
+              <div class="profit-summary-grid">
+                <div class="profit-balance-card">
+                  <span>လက်ရှိလက်ကျန်ငွေ</span>
+                  <strong id="profitShareBalance">0 Ks</strong>
+                  <small>ဒက်ရှ်ဘုတ်ရှိ ဝင်ငွေ − ထွက်ငွေ</small>
+                </div>
+                <div class="shareholder-count-card">
+                  <span>ရှယ်ယာရှင်ဦးရေ</span>
+                  <strong id="shareholderCount">0</strong>
+                  <small>စာရင်းထဲရှိ ရှယ်ယာရှင်အရေအတွက်</small>
+                </div>
+                <div class="shareholder-shares-card">
+                  <span>ရှယ်ယာစုစုပေါင်း</span>
+                  <strong id="totalShareCount">0</strong>
+                  <small id="totalShareValue">စုစုပေါင်းတန်ဖိုး 0 Ks</small>
+                </div>
+                <div class="share-unit-card">
+                  <span>လက်ကျန်အပေါ် ရှယ်ယာ ၁ စုအမြတ်ခွဲဝေငွေ</span>
+                  <strong id="shareUnitValue">0 Ks</strong>
+                  <small>လက်ကျန်ငွေ ÷ ရှယ်ယာစုစုပေါင်း</small>
+                </div>
+              </div>
+              <div class="share-value-notice">ရှယ်ယာ ၁ စုလျှင် ကျပ် သိန်းတစ်ရာ — 10000000 Ks</div>
+              <div class="profit-formula">
+                <span>တွက်ချက်ပုံ</span>
+                <strong>(လက်ကျန်ငွေ ÷ ရှယ်ယာစုစုပေါင်း) × ရှယ်ယာရှင်ပိုင်ဆိုင်သော အရေအတွက်</strong>
+              </div>
+              <form id="shareholderForm" class="shareholder-form">
+                <input type="hidden" id="shareholderId">
+                <label>ရှယ်ယာရှင်ဓာတ်ပုံ
+                  <input type="file" id="shareholderPhoto" accept="image/jpeg,image/png,image/webp">
+                  <span class="shareholder-photo-preview" id="shareholderPhotoPreview">Photo preview</span>
+                </label>
+                <label>ရှယ်ယာရှင်အမည်
+                  <input type="text" id="shareholderName" maxlength="80" placeholder="အမည်ထည့်ပါ" required>
+                </label>
+                <label>ပိုင်ဆိုင်သော ရှယ်ယာအရေအတွက်
+                  <input type="number" id="shareholderShares" min="0.1" step="0.1" max="1000" placeholder="ဥပမာ - 1.2" required>
+                </label>
+                <div class="selected-share-value">
+                  <span>ရွေးထားသော ရှယ်ယာတန်ဖိုး</span>
+                  <strong id="selectedShareValue">0 Ks</strong>
+                </div>
+                <div class="shareholder-form-actions">
+                  <button class="secondary-btn hidden" id="cancelShareholderEdit" type="button">မပြင်တော့ပါ</button>
+                  <button class="primary-btn" id="saveShareholder" type="submit">ရှယ်ယာရှင်ထည့်မည်</button>
+                </div>
+              </form>
+              <div class="shareholder-table-wrap">
+                <table>
+                  <thead><tr><th>စဉ်</th><th>ဓာတ်ပုံ</th><th>ရှယ်ယာရှင်အမည်</th><th>ပိုင်ဆိုင်သော ရှယ်ယာ</th><th>ပိုင်ဆိုင်မှုတန်ဖိုး</th><th>ရှယ်ယာ ၁ စုအမြတ်ခွဲဝေငွေ</th><th>ရရှိမည့်အမြတ်</th><th id="shareholderActionsHeader">လုပ်ဆောင်ချက်</th></tr></thead>
+                  <tbody id="shareholderRows"></tbody>
+                </table>
+              </div>
+              <p class="profit-share-note">ရှယ်ယာရှင်တစ်ဦးချင်းစီ၏ ပိုင်ဆိုင်သော ရှယ်ယာအရေအတွက်ကို ထည့်ပါ။ ရှယ်ယာစုစုပေါင်းကို အလိုအလျောက်တွက်ချက်ပြီး သိမ်းဆည်းထားသည်။</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="content hidden" id="assetsView">
+        <article class="panel assets-panel">
+          <div class="panel-header">
+            <div><h2>Alt Group ပိုင်ဆိုင်မှုစာရင်း</h2><p>ပိုင်ဆိုင်သော ကားများ၊ တန်ဖိုးနှင့် ဝယ်ယူသည့်နေ့</p></div>
+          </div>
+          <div class="assets-content">
+            <div class="asset-summary">
+              <div><span>ပိုင်ဆိုင်သည့်ကားအရေအတွက်</span><strong id="assetCount">0</strong></div>
+              <div><span>ပိုင်ဆိုင်မှုစုစုပေါင်းတန်ဖိုး</span><strong id="assetTotalValue">0 Ks</strong></div>
+            </div>
+            <form id="assetForm" class="asset-form">
+              <input type="hidden" id="assetId">
+              <label class="asset-photo-field">ကားဓာတ်ပုံ
+                <input type="file" id="assetPhoto" accept="image/jpeg,image/png,image/webp">
+                <span class="asset-photo-preview" id="assetPhotoPreview">Photo preview</span>
+              </label>
+              <label>ကားအမှတ်
+                <input type="text" id="assetVehicleNo" maxlength="40" placeholder="ဥပမာ - 1A/1234" required>
+              </label>
+              <label>ကားအမည်/အမျိုးအစား
+                <input type="text" id="assetName" maxlength="100" placeholder="ကားအမျိုးအစား သို့မဟုတ် မော်ဒယ်" required>
+              </label>
+              <label>တန်ဖိုး (Ks)
+                <input type="number" id="assetValue" min="1" step="1" placeholder="0" required>
+              </label>
+              <label>ဝယ်ယူသည့်နေ့
+                <input type="date" id="assetPurchaseDate" required>
+              </label>
+              <label class="asset-note-field">မှတ်ချက် (မဖြည့်လည်းရသည်)
+                <input type="text" id="assetNote" maxlength="300" placeholder="မှတ်ချက်">
+              </label>
+              <div class="asset-form-actions">
+                <button class="secondary-btn hidden" id="cancelAssetEdit" type="button">မပြင်တော့ပါ</button>
+                <button class="primary-btn" id="saveAsset" type="submit">ပိုင်ဆိုင်မှုထည့်မည်</button>
+              </div>
+            </form>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>စဉ်</th><th>ဓာတ်ပုံ</th><th>ကားအမှတ်</th><th>ကားအမည်/အမျိုးအစား</th><th>တန်ဖိုး</th><th>ဝယ်ယူသည့်နေ့</th><th>မှတ်ချက်</th><th id="assetActionsHeader">လုပ်ဆောင်ချက်</th></tr></thead>
+                <tbody id="assetRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section class="content hidden" id="usersView">
+        <article class="panel users-panel">
+          <div class="panel-header">
+            <div><h2>အသုံးပြုသူအကောင့်များ</h2><p>အသုံးပြုသူများသည် စာရင်းအားလုံးကို ကြည့်ရှုနိုင်ပြီး ပြင်ဆင်/ဖျက်ခွင့်မရှိပါ။</p></div>
+          </div>
+          <div class="users-content">
+            <form id="createUserForm" class="create-user-form">
+              <label>Profile photo
+                <input type="file" id="newUserPhoto" accept="image/jpeg,image/png,image/webp">
+                <span class="user-photo-preview" id="newUserPhotoPreview">Photo preview</span>
+              </label>
+              <label>အသုံးပြုသူအမည်
+                <input type="text" id="newUsername" minlength="3" maxlength="40" autocomplete="off" required>
+              </label>
+              <label>Password
+                <input type="password" id="newUserPassword" minlength="8" maxlength="128" autocomplete="new-password" required>
+              </label>
+              <label>Password အတည်ပြုရန်
+                <input type="password" id="newUserPasswordConfirm" minlength="8" maxlength="128" autocomplete="new-password" required>
+              </label>
+              <button class="primary-btn" id="createUserButton" type="submit">ကြည့်ရှုသူ အကောင့်ဖန်တီးမည်</button>
+              <p class="auth-error hidden" id="createUserError"></p>
+              <p class="users-success hidden" id="createUserSuccess"></p>
+            </form>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Photo</th><th>အသုံးပြုသူအမည်</th><th>ခွင့်ပြုချက်</th><th>Status</th><th>ဖန်တီးသည့်နေ့</th><th>လုပ်ဆောင်ချက်</th></tr></thead>
+                <tbody id="userRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <div class="auth-screen" id="authScreen">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="auth-logo"><img src="assets/app-logo.png" alt="App logo"></div>
+        <div>
+          <h1>ဝင်ငွေ ထွက်ငွေ စာရင်း</h1>
+          <p id="authSubtitle">ပထမဆုံးအကောင့် စတင်သတ်မှတ်ခြင်း</p>
+        </div>
+      </div>
+
+      <form id="setupForm" class="auth-form hidden">
+        <label>အသုံးပြုသူအမည်
+          <input type="text" id="setupUsername" autocomplete="username" minlength="3" maxlength="40" required>
+        </label>
+        <label>Password
+          <input type="password" id="setupPassword" autocomplete="new-password" minlength="8" maxlength="128" required>
+        </label>
+        <label>Password အတည်ပြုရန်
+          <input type="password" id="setupPasswordConfirm" autocomplete="new-password" minlength="8" maxlength="128" required>
+        </label>
+        <label class="hidden" id="legacyBackupLabel">အရင် desktop app မှ JSON အရန်ဖိုင် (မထည့်လည်းရသည်)
+          <input type="file" id="legacyBackupFile" accept=".json,application/json">
+        </label>
+        <p class="auth-error hidden" id="setupError"></p>
+        <button type="submit" class="auth-submit">အကောင့်ဖန်တီးမည်</button>
+      </form>
+
+      <form id="loginForm" class="auth-form hidden">
+        <label>အသုံးပြုသူအမည်
+          <input type="text" id="loginUsername" autocomplete="username" required>
+        </label>
+        <label>Password
+          <input type="password" id="loginPassword" autocomplete="current-password" required>
+        </label>
+        <label class="remember-row">
+          <input type="checkbox" id="rememberMe" checked>
+          <span>ဝင်ရောက်မှုကို မှတ်ထားမည်</span>
+        </label>
+        <p class="auth-error hidden" id="loginError"></p>
+        <button type="submit" class="auth-submit">ဝင်ရောက်မည်</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="modalBackdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">ငွေစာရင်းထည့်မည်</h2>
+        <button class="icon-btn" id="closeModal">&times;</button>
+      </div>
+      <form id="transactionForm">
+        <input type="hidden" id="editId">
+        <div class="form-grid">
+          <label>အမျိုးအစား
+            <select id="type" required>
+              <option value="income">ဝင်ငွေ</option>
+              <option value="expense">ထွက်ငွေ</option>
+            </select>
+          </label>
+          <label>ရက်စွဲ
+            <input type="date" id="date" required>
+          </label>
+          <div class="full-width" id="incomeFields">
+            <div class="form-grid">
+              <label>ယာဉ်အမှတ်
+                <input type="text" id="vehicleNo" placeholder="ဥပမာ - 1A/1234">
+              </label>
+              <label>ခရီးစဉ် မှ
+                <select id="tripFrom" required>
+                  <option value="" selected disabled>မြို့ရွေးပါ</option>
+                  <option value="ပခုက္ကူ">ပခုက္ကူ</option>
+                  <option value="မန္တလေး">မန္တလေး</option>
+                  <option value="ဂန့်ဂေါ">ဂန့်ဂေါ</option>
+                  <option value="နေပြည်တော်">နေပြည်တော်</option>
+                  <option value="ကလေး">ကလေး</option>
+                  <option value="ဟားခါး">ဟားခါး</option>
+                  <option value="မင်းတပ်">မင်းတပ်</option>
+                  <option value="မတူပီ">မတူပီ</option>
+                  <option value="ဆော">ဆော</option>
+                  <option value="ကျောက်ထု">ကျောက်ထု</option>
+                </select>
+              </label>
+              <label>ခရီးစဉ် သို့
+                <select id="tripTo" required>
+                  <option value="" selected disabled>မြို့ရွေးပါ</option>
+                  <option value="ပခုက္ကူ">ပခုက္ကူ</option>
+                  <option value="မန္တလေး">မန္တလေး</option>
+                  <option value="ဂန့်ဂေါ">ဂန့်ဂေါ</option>
+                  <option value="နေပြည်တော်">နေပြည်တော်</option>
+                  <option value="ကလေး">ကလေး</option>
+                  <option value="ဟားခါး">ဟားခါး</option>
+                  <option value="မင်းတပ်">မင်းတပ်</option>
+                  <option value="မတူပီ">မတူပီ</option>
+                  <option value="ဆော">ဆော</option>
+                  <option value="ကျောက်ထု">ကျောက်ထု</option>
+                </select>
+              </label>
+              <label>ရငွေ (Ks)
+                <input type="number" id="grossIncome" min="1" step="1" placeholder="0">
+              </label>
+              <label>ဂိတ်ကြေး (Ks)
+                <input type="number" id="gateFee" min="0" step="1" value="0">
+              </label>
+              <label>အသားတင်ဝင်ငွေ (Ks)
+                <input type="text" id="netIncome" value="0 Ks" readonly>
+              </label>
+              <label class="full-width">မှတ်ချက် (မဖြည့်လည်းရသည်)
+                <input type="text" id="incomeNote" placeholder="မှတ်ချက်">
+              </label>
+            </div>
+          </div>
+          <div class="full-width hidden" id="expenseFields">
+            <div class="form-grid">
+              <label>ကဏ္ဍ
+                <select id="category" required></select>
+              </label>
+              <label>ငွေပမာဏ (Ks)
+                <input type="number" id="amount" min="1" step="1" placeholder="0" required>
+              </label>
+              <label class="full-width">ဖော်ပြချက်
+                <input type="text" id="description" placeholder="စာရင်းအကြောင်းအရာ" required>
+              </label>
+            </div>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="secondary-btn" id="cancelModal">ပယ်ဖျက်မည်</button>
+          <button type="submit" class="primary-btn">သိမ်းမည်</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="supabase/config.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>
